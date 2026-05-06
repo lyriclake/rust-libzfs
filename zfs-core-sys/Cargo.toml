@@ -1,6 +1,6 @@
 [package]
 name = "zfs-core-sys"
-version = "0.5.0"
+version = "0.5.1-delphix0"
 authors = ["Cody P Schafer <dev@codyps.com>"]
 include = ["**/*.rs", "Cargo.toml"]
 documentation = "https://docs.rs/zfs-core-sys"

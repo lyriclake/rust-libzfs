@@ -1,6 +1,6 @@
 [package]
 name = "zfs-core"
-version = "0.5.0"
+version = "0.5.1-delphix0"
 authors = ["Cody P Schafer <dev@codyps.com>"]
 include = ["**/*.rs", "Cargo.toml"]
 documentation = "https://docs.rs/zfs-core"
@@ -14,7 +14,7 @@ v2_00 = []
 
 [dependencies]
 nvpair = { path = "../nvpair", version = "0.5.2-delphix0" }
-zfs-core-sys = { path = "../zfs-core-sys", version = "0.5.0" }
+zfs-core-sys = { path = "../zfs-core-sys", version = "0.5.1-delphix0" }
 cstr-argument = "0.1"
 foreign-types = "0.5.0"
 rand = "0.8"
