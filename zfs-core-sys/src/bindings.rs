@@ -1984,13 +1984,6 @@ extern "C" {
         arg2: *mut *mut nvlist_t,
     ) -> ::std::os::raw::c_int;
 }
-extern "C" {
-    pub fn lzc_list_pool_holds(
-        arg1: *const ::std::os::raw::c_char,
-        arg2: *const ::std::os::raw::c_char,
-        arg3: *mut *mut nvlist_t,
-    ) -> ::std::os::raw::c_int;
-}
 pub mod lzc_send_flags {
     pub type Type = ::std::os::raw::c_uint;
     pub const LZC_SEND_FLAG_EMBED_DATA: Type = 1;

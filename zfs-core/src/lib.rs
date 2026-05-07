@@ -573,38 +573,6 @@ impl Zfs {
         }
     }
 
-    /// Enumerate every user hold on every snapshot in `fsname`'s pool whose
-    /// tag starts with `prefix`. If `prefix` is `None`, all holds are
-    /// returned.
-    ///
-    /// The returned [`PoolHoldList`] iterates `(snap_name, tag, created_at)`
-    /// triples, flattening the kernel's two-level `snap -> { tag -> time }`
-    /// map.
-    ///
-    /// Corresponds to `lzc_list_pool_holds()`.
-    #[doc(alias = "lzc_list_pool_holds")]
-    pub fn list_pool_holds<S: CStrArgument, P: CStrArgument>(
-        &self,
-        fsname: S,
-        prefix: Option<P>,
-    ) -> io::Result<PoolHoldList> {
-        let fsname = fsname.into_cstr();
-        let prefix = prefix.map(|p| p.into_cstr());
-        let prefix_ptr = prefix
-            .as_ref()
-            .map(|p| p.as_ref().as_ptr())
-            .unwrap_or(ptr::null());
-        let mut holds = ptr::null_mut();
-        let v = unsafe {
-            sys::lzc_list_pool_holds(fsname.as_ref().as_ptr(), prefix_ptr, &mut holds)
-        };
-        if v != 0 {
-            Err(io::Error::from_raw_os_error(v))
-        } else {
-            Ok(PoolHoldList::new(unsafe { NvList::from_ptr(holds) }))
-        }
-    }
-
     /// Send the described stream
     ///
     /// Internally, is a wrapper around [`send_resume_redacted()`]
@@ -1680,80 +1648,5 @@ impl<'a> Iterator for SnapshotRefListIter<'a> {
             guid,
             ref_id,
         })
-    }
-}
-
-/// A flattened view of all user holds on every snapshot in a pool, returned
-/// by [`Zfs::list_pool_holds`].
-///
-/// The underlying nvlist is a two-level map `snap -> { tag -> time }`;
-/// iteration flattens it into one `(snap, tag, created_at)` per hold.
-#[derive(Debug)]
-pub struct PoolHoldList {
-    nv: NvList,
-}
-
-impl PoolHoldList {
-    fn new(nv: NvList) -> Self {
-        Self { nv }
-    }
-}
-
-impl From<PoolHoldList> for NvList {
-    fn from(l: PoolHoldList) -> Self {
-        l.nv
-    }
-}
-
-impl AsRef<NvListRef> for PoolHoldList {
-    fn as_ref(&self) -> &NvListRef {
-        &self.nv
-    }
-}
-
-/// Iterator over the flattened `(snap, tag, created_at)` entries of a
-/// [`PoolHoldList`].
-#[derive(Debug)]
-pub struct PoolHoldListIter<'a> {
-    outer: NvListIter<'a>,
-    current: Option<(&'a ffi::CStr, NvListIter<'a>)>,
-}
-
-impl<'a> IntoIterator for &'a PoolHoldList {
-    type Item = (&'a ffi::CStr, &'a ffi::CStr, std::time::SystemTime);
-    type IntoIter = PoolHoldListIter<'a>;
-    fn into_iter(self) -> Self::IntoIter {
-        PoolHoldListIter {
-            outer: (&self.nv).into_iter(),
-            current: None,
-        }
-    }
-}
-
-impl<'a> Iterator for PoolHoldListIter<'a> {
-    type Item = (&'a ffi::CStr, &'a ffi::CStr, std::time::SystemTime);
-
-    fn next(&mut self) -> Option<Self::Item> {
-        loop {
-            if let Some((snap, ref mut inner)) = self.current {
-                if let Some(nvp) = inner.next() {
-                    let t = match nvp.data() {
-                        nvpair::NvData::Uint64(time_sec) => {
-                            std::time::UNIX_EPOCH
-                                + std::time::Duration::from_secs(time_sec)
-                        }
-                        v => panic!("unexpected datatype in pool hold list {:?}", v),
-                    };
-                    return Some((snap, nvp.name(), t));
-                }
-                self.current = None;
-            }
-            let outer = self.outer.next()?;
-            let inner_ref = match outer.data() {
-                nvpair::NvData::NvListRef(l) => l,
-                v => panic!("unexpected datatype in pool hold list {:?}", v),
-            };
-            self.current = Some((outer.name(), inner_ref.into_iter()));
-        }
     }
 }
