@@ -1979,7 +1979,7 @@ extern "C" {
     ) -> ::std::os::raw::c_int;
 }
 extern "C" {
-    pub fn lzc_list_snapshot_refs(
+    pub fn lzc_get_snapshot_refs(
         arg1: *const ::std::os::raw::c_char,
         arg2: *mut *mut nvlist_t,
     ) -> ::std::os::raw::c_int;

@@ -557,15 +557,15 @@ impl Zfs {
     /// kernel walks the entire owning pool. The returned [`SnapshotRefList`]
     /// iterates `(snap_name, guid, ref_id)` triples.
     ///
-    /// Corresponds to `lzc_list_snapshot_refs()`.
-    #[doc(alias = "lzc_list_snapshot_refs")]
+    /// Corresponds to `lzc_get_snapshot_refs()`.
+    #[doc(alias = "lzc_get_snapshot_refs")]
     pub fn list_snapshot_refs<S: CStrArgument>(
         &self,
         fsname: S,
     ) -> io::Result<SnapshotRefList> {
         let fsname = fsname.into_cstr();
         let mut refs = ptr::null_mut();
-        let v = unsafe { sys::lzc_list_snapshot_refs(fsname.as_ref().as_ptr(), &mut refs) };
+        let v = unsafe { sys::lzc_get_snapshot_refs(fsname.as_ref().as_ptr(), &mut refs) };
         if v != 0 {
             Err(io::Error::from_raw_os_error(v))
         } else {
